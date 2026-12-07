@@ -1,0 +1,14 @@
+material XfArenaFloor
+{
+    technique
+    {
+        pass
+        {
+            texture_unit
+            {
+                texture floor.png
+                scale 1 1
+            }
+        }
+    }
+}

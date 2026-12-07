@@ -39,6 +39,13 @@ ROOMS = {
     "C": ((3.50, 4.30), (1.40, 3.35)),
 }
 
+# physical 5x5 m arena: all three cargo boards live in the picking area
+PICK_AREA = {
+    "A": ((0.20, 2.30), (2.25, 4.80)),
+    "B": ((0.20, 2.30), (2.25, 4.80)),
+    "C": ((0.20, 2.30), (2.25, 4.80)),
+}
+
 
 def package_models_dir():
     try:
@@ -70,6 +77,8 @@ def main():
     clear = rospy.get_param("~clear", True)
     random_yaw = rospy.get_param("~random_yaw", False)
     layout_json = rospy.get_param("~layout", "")
+    area = rospy.get_param("~area", "rooms")
+    ranges = PICK_AREA if area == "pick" else ROOMS
 
     if seed:
         random.seed(int(seed))
@@ -99,12 +108,12 @@ def main():
     if layout_json:
         layout = json.loads(layout_json)
     else:
-        rooms = list(ROOMS.keys())
+        rooms = list(ranges.keys())
         random.shuffle(rooms)
         cats = list(CATEGORIES.keys())
         random.shuffle(cats)
         for cat, room in zip(cats, rooms):
-            (x0, x1), (y0, y1) = ROOMS[room]
+            (x0, x1), (y0, y1) = ranges[room]
             layout[room] = {
                 "category": cat,
                 "model": random.choice(CATEGORIES[cat]),

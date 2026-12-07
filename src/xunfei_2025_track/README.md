@@ -19,24 +19,27 @@ Gazebo 仿真场地，重建成可以直接在 **ROS 1 Noetic + Gazebo 11** 里 
 ```
 xunfei_2025_track/
 ├── launch/
-│   ├── xunfei_2025.launch        # 世界 + 示例车 + 随机识别牌（一键全启）
+│   ├── xunfei_2025.launch        # 仿真场地 + 示例车 + 随机识别牌（一键全启）
+│   ├── xunfei_2025_real.launch   # 实体 5×5 场地（线跟随）+ 示例车
 │   ├── xunfei_2025_world.launch  # 只开 Gazebo，接自己的车/任务栈
 │   ├── view_map.launch           # map_server + RViz，不开仿真
 │   └── slam.launch               # 可选：gmapping 建图
 ├── worlds/
-│   └── xunfei_2025.world         # 干净的比赛场地
+│   ├── xunfei_2025.world         # 仿真场地（4×5 m，房间 A/B/C）
+│   └── xunfei_2025_real.world    # 实体场地（5×5 m，拣货区 + 环形巡线）
 ├── models/
 │   ├── xf_fruit{1,2,3}_board/    # 水果：香蕉 / 西瓜 / 综合
 │   ├── xf_vage{1,2,3}_board/     # 蔬菜：番茄 / 土豆 / 综合
 │   ├── xf_dessert{1,2,3}_board/  # 甜品：蛋糕 / 牛奶 / 可乐
-│   └── xf_stop_board/            # 空白路线挡板
+│   ├── xf_stop_board/            # 空白路线挡板
+│   └── xf_arena_floor/           # 实体场地地面贴图（5×5 m 场地线）
 ├── urdf/
 │   └── xunfei_ucar_demo.urdf.xacro
 ├── scripts/
 │   └── spawn_boards.py           # 按规则随机摆放识别牌
 ├── maps/
-│   ├── xunfei_2025.pgm
-│   └── xunfei_2025.yaml
+│   ├── xunfei_2025.pgm/.yaml         # 仿真场地
+│   └── xunfei_2025_real.pgm/.yaml    # 实体场地
 ├── rviz/xunfei_2025.rviz
 ├── docs/                          # 平面图与官方参考图
 └── tools/                         # 生成器（world / 地图 / 平面图 / 校验）
@@ -191,6 +194,19 @@ roslaunch xunfei_2025_track slam.launch
 
 ## 11. 常见问题
 
+**`CMake Error ... Unknown CMake command "catkin_workspace"`** —— `src/CMakeLists.txt`
+不是 Noetic 的 toplevel 版本。用 ROS 自带的那份覆盖掉：
+
+```bash
+cd <工作空间根目录>
+rm -f src/CMakeLists.txt
+cp /opt/ros/noetic/share/catkin/cmake/toplevel.cmake src/CMakeLists.txt
+rm -rf build devel
+catkin_make
+```
+
+或者 `rm src/CMakeLists.txt && catkin_init_workspace src`（效果相同，生成的是软链）。
+
 **识别牌是白板/没有贴图** —— `GAZEBO_MODEL_PATH` 没包含本包 `models/`。
 launch 里已经用 `<env>` 设好；如果你是手动 `gazebo`，请：
 
@@ -214,7 +230,39 @@ python3 tools/world_to_map.py \
 python3 tools/make_plan_poster.py              # 重新生成 docs/track_plan.png
 ```
 
-## 12. 来源
+## 12. 实体赛道（5 × 5 m）
+
+规则里的「实际赛事场地」是另一块 5 m × 5 m 的场地，和仿真那个 4×5 m 的三房间场地**不是同一块**。
+这一版按官方平面图重建，用于**视觉巡线**调试：
+
+```bash
+roslaunch xunfei_2025_track xunfei_2025_real.launch
+```
+
+![实体赛道](docs/real_arena_plan.png)
+
+坐标由官方平面图（131.6 px/m）逐像素量出：
+
+| 元素 | 位置 |
+|---|---|
+| 场地 | 5.00 × 5.00 m，边界线 2 cm |
+| 功能分区线 | x = 2.50（y 0 至 3.93）把拣货区和巡线区分开 |
+| 拣货区货架线 | y = 2.03 / 1.57 / 1.11 / 0.56 的阶梯线 |
+| 环形巡线 | 圆心 (3.73, 2.12)，外圈 R 0.50、内圈 R 0.243，线宽 1.5 cm |
+| 直线通道 | x 3.52 与 3.94 两条线，宽 0.42 m（内空 0.39 m，符合规则） |
+| 终点 | (3.47…3.98, 0…0.50)，入口处黄色计时条 |
+| 启动区 | (0…0.50, 0…0.50)，小车默认生成在 (0.25, 0.25) |
+| 挡板 | 4 块 0.50 × 0.30 m + 2 块「1 号 / 2 号标牌」 |
+| 入口 | 1 号 (3.0, 3.45)、2 号 (4.5, 3.45)，两条斜线汇入圆环 |
+
+说明：
+
+- 地面标线（边界、货架线、1.5 cm 巡线）是**贴图**，不是碰撞体，不挡车；四周有一圈 2 cm × 0.30 m 的边框墙防止车开出场外。
+- 三块识别牌会随机摆在拣货区（`boards_area:=pick`），也可 `boards:=false` 手动放。
+- 激光雷达会扫到边框墙和挡板，可以直接用 `maps/xunfei_2025_real.yaml` 或跑一次 gmapping 对比。
+- 巡线算法要的「黑线」在贴图里，相机（`/camera/image_raw`）俯视即可做视觉巡线。
+
+## 13. 来源
 
 - 官方规则与场地说明：[第二十届讯飞智慧生活挑战赛比赛通知](http://irobotis-atg.robot-china.com/news/itemid-14629.shtml)
 - 官方场景文件（参赛队公开）：<https://gitee.com/liu-jinnidie/20>

@@ -1,0 +1,16 @@
+<?xml version="1.0" ?>
+<!--
+  Physical 5 x 5 m arena (the 5m*5m field of the rule book):
+  picking area + route-sign area + the 1.5 cm line-following ring.
+
+  roslaunch xunfei_2025_track xunfei_2025_real.launch
+  roslaunch xunfei_2025_track xunfei_2025_real.launch gui:=false rviz:=false
+-->
+<launch>
+  <include file="$(find xunfei_2025_track)/launch/xunfei_2025.launch">
+    <arg name="world"       value="$(find xunfei_2025_track)/worlds/xunfei_2025_real.world"/>
+    <arg name="boards_area" value="pick"/>
+    <arg name="x"           value="0.25"/>
+    <arg name="y"           value="0.25"/>
+  </include>
+</launch>

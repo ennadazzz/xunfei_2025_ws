@@ -14,6 +14,7 @@
   <arg name="paused" default="false"/>
   <arg name="robot"  default="true"/>
   <arg name="boards" default="true"/>
+  <arg name="boards_area" default="rooms"/>   <!-- rooms | pick -->
   <arg name="seed"   default="0"/>
 
   <!-- robot start pose: start zone, bottom-left of the arena -->
@@ -51,6 +52,7 @@
   <group if="$(arg boards)">
     <node pkg="xunfei_2025_track" type="spawn_boards.py" name="spawn_boards" output="screen">
       <param name="seed" value="$(arg seed)"/>
+      <param name="area" value="$(arg boards_area)"/>
     </node>
   </group>
 
