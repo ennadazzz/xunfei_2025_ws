@@ -39,42 +39,50 @@ FONT = "C:/Windows/Fonts/msyh.ttc"
 H_LINES = [
     (3.94, 1.00, 1.50),
     (3.44, 1.00, 1.50),
-    (3.45, 2.50, 3.00),
-    (3.45, 4.50, 5.00),
+    (3.44, 2.90, 4.57),
     (2.03, 0.57, 1.00),
     (2.03, 1.51, 2.50),
     (1.57, 0.00, 1.84),
     (1.11, 0.98, 2.50),
     (0.56, 0.08, 1.50),
-    (0.50, 3.47, 3.98),
+    (0.50, 3.48, 3.98),
 ]
 # vertical segments: (x, y0, y1)
 V_LINES = [
+    (0.53, 0.00, 0.56),
     (2.50, 0.00, 3.93),
+    (2.50, 4.50, 5.00),
 ]
 # boxes: (name, x0, y0, x1, y1)
 BOXES = [
-    ("启动区", 0.00, 0.00, 0.50, 0.50),
-    ("领取任务", 1.00, 0.50, 1.50, 1.00),
+    ("领取任务", 0.98, 0.56, 1.50, 1.11),
     ("等待任务", 1.00, 3.44, 1.50, 3.94),
-    ("终点", 3.47, 0.00, 3.98, 0.50),
+    ("终点", 3.48, 0.00, 3.98, 0.50),
 ]
-RING_C = (3.73, 2.12)
-R_OUT, R_IN = 0.50, 0.243
-CORRIDOR = (3.52, 3.94)
-FUNNEL_L = ((3.00, 3.45), (3.38, 2.55))
-FUNNEL_R = ((4.50, 3.45), (4.08, 2.55))
+RING_C = (3.72, 2.03)
+R_OUT, R_IN = 0.59, 0.33
+CORRIDOR = (3.53, 3.93)
+# outer edges of the entrance funnels (from the field corners)
+FUNNEL_OUT = [
+    ((2.50, 3.44), (3.13, 2.03)),
+    ((5.00, 3.44), (4.31, 2.03)),
+]
+# inner edges (from where the route-sign wall stops)
+FUNNEL_IN = [
+    ((2.90, 3.44), (3.31, 2.46)),
+    ((4.57, 3.44), (4.13, 2.46)),
+]
 
 # physical barriers: (name, cx, cy, length, yaw_deg)
 BOARDS = [
-    ("bar_top", 1.25, 4.97, 0.50, 0.0),
-    ("bar_left_upper", 0.02, 3.68, 0.52, 90.0),
-    ("bar_mid", 1.25, 2.07, 0.50, 0.0),
-    ("bar_left_lower", 0.02, 0.81, 0.52, 90.0),
+    ("bar_top", 1.25, 4.96, 0.52, 0.0),
+    ("bar_left_upper", 0.03, 3.68, 0.52, 90.0),
+    ("bar_mid", 1.25, 2.07, 0.52, 0.0),
+    ("bar_left_lower", 0.03, 0.81, 0.52, 90.0),
 ]
 SIGNS = [
-    ("sign_1", 3.25, 4.97, 0.50, 0.0),
-    ("sign_2", 4.25, 4.97, 0.50, 0.0),
+    ("sign_1", 3.25, 4.96, 0.52, 0.0),
+    ("sign_2", 4.25, 4.96, 0.52, 0.0),
 ]
 
 
@@ -109,23 +117,21 @@ def draw_floor():
         rr = r * PPMM
         d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=INK, width=int(TEX))
 
-    # corridor
+    # corridor: from the finish line up to the bottom of the ring
     y_bot = 0.50
-    y_top = RING_C[1] - math.sqrt(max(R_OUT ** 2 - (CORRIDOR[0] - RING_C[0]) ** 2, 0))
+    y_top = RING_C[1] - R_OUT
     line(d, CORRIDOR[0], y_bot, CORRIDOR[0], y_top, TEX, INK)
     line(d, CORRIDOR[1], y_bot, CORRIDOR[1], y_top, TEX, INK)
 
     # funnels
-    line(d, *FUNNEL_L[0], *FUNNEL_L[1], TEX, INK)
-    line(d, *FUNNEL_R[0], *FUNNEL_R[1], TEX, INK)
+    for seg in FUNNEL_OUT + FUNNEL_IN:
+        line(d, *seg[0], *seg[1], TEX, INK)
 
     # finish strip
-    d.rectangle([px(3.53), py(0.545), px(3.93), py(0.495)], fill=YELLOW)
+    d.rectangle([px(3.54), py(0.545), px(3.92), py(0.495)], fill=YELLOW)
 
     # boxes
     for (name, x0, y0, x1, y1) in BOXES:
-        if name == "启动区":
-            continue
         d.rectangle([px(x0), py(y1), px(x1), py(y0)], outline=SOFT, width=max(2, int(TEX * 0.6)))
 
     # labels
@@ -144,8 +150,8 @@ def draw_floor():
     text("路标识别区", 3.75, 4.35, f_mid)
     text("智能巡线区", 3.73, 3.05, f_mid)
     text("启动区", 0.25, 0.30, f_sm)
-    text("领取任务", 1.25, 0.68, f_sm)
-    text("等待任务", 1.25, 3.62, f_sm)
+    text("领取任务", 1.24, 0.83, f_sm)
+    text("等待任务", 1.25, 3.69, f_sm)
     text("终点", 3.725, 0.18, f_sm)
     text("1 号入口", 2.75, 3.62, f_sm)
     text("2 号入口", 4.75, 3.62, f_sm)
@@ -315,11 +321,12 @@ def write_world():
 """]
 
     # perimeter: thin 0.30 m walls sitting on the border line
+    # walls sit just OUTSIDE the 5x5 field so they never hide the edge boards
     edges = [
-        ("edge_south", 2.5, 0.01, 5.0, 0.0),
-        ("edge_north", 2.5, 4.99, 5.0, 0.0),
-        ("edge_west", 0.01, 2.5, 5.0, 90.0),
-        ("edge_east", 4.99, 2.5, 5.0, 90.0),
+        ("edge_south", 2.5, -0.01, 5.04, 0.0),
+        ("edge_north", 2.5, 5.01, 5.04, 0.0),
+        ("edge_west", -0.01, 2.5, 5.04, 90.0),
+        ("edge_east", 5.01, 2.5, 5.04, 90.0),
     ]
     for (name, cx, cy, length, yaw) in edges:
         parts.append(board_xml(name, cx, cy, length, yaw, thick=0.02,
