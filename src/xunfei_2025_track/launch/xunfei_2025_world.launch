@@ -1,0 +1,18 @@
+<?xml version="1.0" ?>
+<!-- Gazebo world only - bring your own robot / mission stack. -->
+<launch>
+  <arg name="world"  default="$(find xunfei_2025_track)/worlds/xunfei_2025.world"/>
+  <arg name="gui"    default="true"/>
+  <arg name="paused" default="false"/>
+
+  <param name="/use_sim_time" value="true"/>
+  <env name="GAZEBO_MODEL_PATH"
+       value="$(find xunfei_2025_track)/models:$(optenv GAZEBO_MODEL_PATH)"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name"   value="$(arg world)"/>
+    <arg name="gui"          value="$(arg gui)"/>
+    <arg name="paused"       value="$(arg paused)"/>
+    <arg name="use_sim_time" value="true"/>
+  </include>
+</launch>

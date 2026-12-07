@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>xunfei_2025_track</name>
+  <version>1.0.0</version>
+  <description>
+    Gazebo (ROS 1 Noetic) reconstruction of the 2025 / 20th National University
+    Student Intelligent Car Competition - iFLYTEK Creative Group "Smart Life"
+    challenge track: 5.00 x 3.92 m arena, rooms A/B/C, randomised cargo boards.
+  </description>
+
+  <maintainer email="todo@example.com">xunfei_2025_track maintainer</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <exec_depend>gazebo_ros</exec_depend>
+  <exec_depend>gazebo_plugins</exec_depend>
+  <exec_depend>gazebo_msgs</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher</exec_depend>
+  <exec_depend>rviz</exec_depend>
+  <exec_depend>map_server</exec_depend>
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>rospkg</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+
+  <export>
+    <gazebo_ros gazebo_model_path="${prefix}/models"/>
+  </export>
+</package>

@@ -1,0 +1,12 @@
+<?xml version="1.0" ?>
+<!-- Static map + RViz, no simulator. Useful to check the map or to run AMCL
+     against a real robot later. -->
+<launch>
+  <arg name="map" default="$(find xunfei_2025_track)/maps/xunfei_2025.yaml"/>
+  <arg name="rviz" default="true"/>
+
+  <node pkg="map_server" type="map_server" name="map_server" args="$(arg map)"/>
+
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find xunfei_2025_track)/rviz/xunfei_2025.rviz"/>
+</launch>

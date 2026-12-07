@@ -1,0 +1,61 @@
+<?xml version="1.0" ?>
+<!--
+  2025 iFLYTEK Creative Group - "Smart Life" challenge track
+  Full stack: Gazebo world + demo U-CAR + randomised cargo boards.
+
+  roslaunch xunfei_2025_track xunfei_2025.launch
+  roslaunch xunfei_2025_track xunfei_2025.launch gui:=false rviz:=false
+  roslaunch xunfei_2025_track xunfei_2025.launch robot:=false boards:=false
+-->
+<launch>
+  <arg name="world"  default="$(find xunfei_2025_track)/worlds/xunfei_2025.world"/>
+  <arg name="gui"    default="true"/>
+  <arg name="rviz"   default="true"/>
+  <arg name="paused" default="false"/>
+  <arg name="robot"  default="true"/>
+  <arg name="boards" default="true"/>
+  <arg name="seed"   default="0"/>
+
+  <!-- robot start pose: start zone, bottom-left of the arena -->
+  <arg name="x"    default="0.15"/>
+  <arg name="y"    default="-0.05"/>
+  <arg name="z"    default="0.065"/>
+  <arg name="yaw"  default="0.0"/>
+
+  <param name="/use_sim_time" value="true"/>
+
+  <!-- board models are referenced as model://xf_*_board/... -->
+  <env name="GAZEBO_MODEL_PATH"
+       value="$(find xunfei_2025_track)/models:$(optenv GAZEBO_MODEL_PATH)"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name"   value="$(arg world)"/>
+    <arg name="gui"          value="$(arg gui)"/>
+    <arg name="paused"       value="$(arg paused)"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="verbose"      value="false"/>
+  </include>
+
+  <group if="$(arg robot)">
+    <param name="robot_description"
+           command="$(find xacro)/xacro $(find xunfei_2025_track)/urdf/xunfei_ucar_demo.urdf.xacro"/>
+
+    <node pkg="gazebo_ros" type="spawn_model" name="spawn_ucar" output="screen"
+          args="-urdf -param robot_description -model ucar
+                -x $(arg x) -y $(arg y) -z $(arg z) -Y $(arg yaw)"/>
+
+    <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher"/>
+    <node pkg="joint_state_publisher" type="joint_state_publisher" name="joint_state_publisher"/>
+  </group>
+
+  <group if="$(arg boards)">
+    <node pkg="xunfei_2025_track" type="spawn_boards.py" name="spawn_boards" output="screen">
+      <param name="seed" value="$(arg seed)"/>
+    </node>
+  </group>
+
+  <group if="$(arg rviz)">
+    <node pkg="rviz" type="rviz" name="rviz"
+          args="-d $(find xunfei_2025_track)/rviz/xunfei_2025.rviz"/>
+  </group>
+</launch>

@@ -1,0 +1,15 @@
+material XfDessertCola
+{
+    technique
+    {
+        pass
+        {
+            texture_unit
+            {
+                texture coke.png
+                scale 1 1
+                rotate 90
+            }
+        }
+    }
+}
