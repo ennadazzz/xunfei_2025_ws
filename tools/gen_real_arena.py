@@ -98,6 +98,23 @@ def line(d, x0, y0, x1, y1, width, color):
     d.line([px(x0), py(y0), px(x1), py(y1)], fill=color, width=int(width))
 
 
+def clip_to_ring(start, end, c=RING_C, r=R_OUT):
+    """End the segment exactly where it meets the outer circle."""
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    fx, fy = start[0] - c[0], start[1] - c[1]
+    a = dx * dx + dy * dy
+    b = 2 * (fx * dx + fy * dy)
+    cc = fx * fx + fy * fy - r * r
+    disc = b * b - 4 * a * cc
+    if a == 0 or disc < 0:
+        return end
+    sq = math.sqrt(disc)
+    for t in ((-b - sq) / (2 * a), (-b + sq) / (2 * a)):
+        if 0.0 <= t <= 1.0:
+            return (start[0] + t * dx, start[1] + t * dy)
+    return end
+
+
 def draw_floor():
     img = Image.new("RGB", (W, W), PAPER)
     d = ImageDraw.Draw(img)
@@ -111,11 +128,8 @@ def draw_floor():
     for (x, y0, y1) in V_LINES:
         line(d, x, y0, x, y1, TEX, INK)
 
-    # ring track
-    for r in (R_OUT, R_IN):
-        cx, cy = px(RING_C[0]), py(RING_C[1])
-        rr = r * PPMM
-        d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=INK, width=int(TEX))
+    # --- draw order matters: walls and lanes first, the ring last, so every
+    # --- funnel / corridor end is covered by the ring stroke (no lines poking in)
 
     # corridor: from the finish line up to the bottom of the ring
     y_bot = 0.50
@@ -123,9 +137,16 @@ def draw_floor():
     line(d, CORRIDOR[0], y_bot, CORRIDOR[0], y_top, TEX, INK)
     line(d, CORRIDOR[1], y_bot, CORRIDOR[1], y_top, TEX, INK)
 
-    # funnels
-    for seg in FUNNEL_OUT + FUNNEL_IN:
-        line(d, *seg[0], *seg[1], TEX, INK)
+    # funnels, endpoints snapped exactly onto the outer circle
+    for start, end in FUNNEL_OUT + FUNNEL_IN:
+        p = clip_to_ring(start, end)
+        line(d, start[0], start[1], p[0], p[1], TEX, INK)
+
+    # ring track (drawn last -> its stroke covers the lane ends)
+    for r in (R_OUT, R_IN):
+        cx, cy = px(RING_C[0]), py(RING_C[1])
+        rr = r * PPMM
+        d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=INK, width=int(TEX))
 
     # finish strip
     d.rectangle([px(3.54), py(0.545), px(3.92), py(0.495)], fill=YELLOW)
